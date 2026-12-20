@@ -118,18 +118,14 @@ class UInputBackend(InputBackend):
             )
         return None
 
-    def emit_key(self, key_label, modifiers):
+    def emit_key_press(self, key_label):
         key_event = self.key_map.get(key_label)
         if key_event is None:
             return
-
-        for mod_key in self.modifier_order:
-            if modifiers.get(mod_key, False):
-                self.device.emit(self.key_map[mod_key], 1)
-
         self.device.emit(key_event, 1)
-        self.device.emit(key_event, 0)
 
-        for mod_key in self.modifier_order:
-            if modifiers.get(mod_key, False):
-                self.device.emit(self.key_map[mod_key], 0)
+    def emit_key_release(self, key_label):
+        key_event = self.key_map.get(key_label)
+        if key_event is None:
+            return
+        self.device.emit(key_event, 0)
