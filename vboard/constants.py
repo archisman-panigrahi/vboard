@@ -1,6 +1,6 @@
 APP_DISPLAY_NAME = "Vboard"
 APP_ID = "io.github.archisman-panigrahi.vboard"
-VERSION = "2.7.0"
+VERSION = "2.7.5"
 
 MODIFIER_KEYS = (
     "Shift_L",
