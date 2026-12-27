@@ -944,6 +944,11 @@ class VirtualKeyboard(Gtk.Window):
     def get_active_shifted_map(self):
         return self.get_layout_config()["shifted"]
 
+    def uppercase_key_label(self, key_label):
+        if self.keyboard_layout == "tr" and key_label == "i":
+            return "İ"
+        return key_label.upper()
+
     def sync_caps_lock_from_system(self, keymap=None, connect=False):
         try:
             keymap = keymap or Gdk.Keymap.get_default()
@@ -972,7 +977,7 @@ class VirtualKeyboard(Gtk.Window):
                 if len(key_label) == 1:
                     if key_label.isalpha():
                         lookup[key_label.lower()] = (key_event, False)
-                        lookup[key_label.upper()] = (key_event, True)
+                        lookup[self.uppercase_key_label(key_label)] = (key_event, True)
                     else:
                         lookup[key_label] = (key_event, False)
 
@@ -2135,12 +2140,12 @@ class VirtualKeyboard(Gtk.Window):
         shift_active = self.modifiers["Shift_L"] or self.modifiers["Shift_R"]
         key_label = key_labels.get(key_event, key_event)
 
-        if len(key_label) == 1 and key_label.isalpha():
-            uppercase_active = shift_active != self.caps_lock_active
-            return key_label.upper() if uppercase_active else key_label.lower()
-
         if shift_active and key_event in shifted_map:
             return shifted_map[key_event]
+
+        if len(key_label) == 1 and key_label.isalpha():
+            uppercase_active = shift_active != self.caps_lock_active
+            return self.uppercase_key_label(key_label) if uppercase_active else key_label.lower()
 
         return key_label
 
@@ -2345,12 +2350,12 @@ class VirtualKeyboard(Gtk.Window):
         shifted_map = self.get_active_shifted_map()
         key_label = key_labels.get(key_event, key_event)
 
-        if len(key_label) == 1 and key_label.isalpha():
-            uppercase_active = shift_active != self.caps_lock_active
-            return key_label.upper() if uppercase_active else key_label.lower()
-
         if shift_active and key_event in shifted_map:
             return shifted_map[key_event]
+
+        if len(key_label) == 1 and key_label.isalpha():
+            uppercase_active = shift_active != self.caps_lock_active
+            return self.uppercase_key_label(key_label) if uppercase_active else key_label.lower()
 
         if len(key_label) == 1:
             return key_label
