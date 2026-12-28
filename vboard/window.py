@@ -2170,10 +2170,10 @@ class VirtualKeyboard(Gtk.Window):
     def set_caps_lock_active(self, active, update_system=True):
         active = bool(active)
         if update_system and active != self.caps_lock_active:
-            empty_modifiers = {modifier: False for modifier in MODIFIER_KEYS}
             if self.gesture_controller is not None:
                 self.gesture_controller.note_non_gesture_key()
-            self.backend.emit_key("CapsLock", empty_modifiers)
+            self.backend.emit_key_press("CapsLock")
+            self.backend.emit_key_release("CapsLock")
 
         if active == self.caps_lock_active:
             return
@@ -2221,6 +2221,11 @@ class VirtualKeyboard(Gtk.Window):
                 self.update_modifier("Shift_R", False)
 
             self.update_key_labels()
+            if self.modifiers[key_event]:
+                self.backend.emit_key_press(key_event)
+            else:
+                self.backend.emit_key_release(key_event)
+        
             return False
 
         if self.gesture_controller is not None and self.gesture_controller.handle_key_press(
@@ -2270,16 +2275,17 @@ class VirtualKeyboard(Gtk.Window):
         return True
 
     def emit_shifted_key(self, key_event):
-        modifiers = dict(self.modifiers)
-        modifiers["Shift_L"] = True
-        self.emit_key(key_event, modifiers)
+        self.backend.emit_key_press('Shift_L')
+        self.emit_key(key_event)
+        self.backend.emit_key_release('Shift_L')
 
     def emit_key(self, key_event, modifiers=None):
         active_modifiers = self.modifiers if modifiers is None else modifiers
         if self.gesture_controller is not None:
             self.gesture_controller.note_non_gesture_key()
         self.track_current_word(key_event, active_modifiers)
-        self.backend.emit_key(key_event, active_modifiers)
+        self.backend.emit_key_press(key_event)
+        self.backend.emit_key_release(key_event)
         self.reset_modifiers()
 
     def emit_text(self, text):
@@ -2287,12 +2293,14 @@ class VirtualKeyboard(Gtk.Window):
             key_event, modifiers = self.character_to_key_event(char)
             if key_event is None:
                 continue
-            self.backend.emit_key(key_event, modifiers)
+            self.backend.emit_key_press(key_event)
+            self.backend.emit_key_release(key_event)
 
     def reset_modifiers(self):
         for mod_key, active in self.modifiers.items():
             if active:
                 self.update_modifier(mod_key, False)
+                self.backend.emit_key_release(mod_key)
         self.update_key_labels()
 
     def clear_suggestion_override(self, update=False):
@@ -2420,12 +2428,8 @@ class VirtualKeyboard(Gtk.Window):
         for modifier in MODIFIER_KEYS:
             if self.modifiers[modifier]:
                 self.update_modifier(modifier, False)
-
-        for char in completion:
-            key_event, modifiers = self.character_to_key_event(char)
-            if key_event is None:
-                continue
-            self.backend.emit_key(key_event, modifiers)
+        
+        self.emit_text(completion)
 
         self.current_word = suggestion
         self.update_suggestions()
