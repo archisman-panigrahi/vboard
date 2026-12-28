@@ -2142,6 +2142,9 @@ class VirtualKeyboard(Gtk.Window):
 
         if shift_active and key_event in shifted_map:
             return shifted_map[key_event]
+        if len(key_label) == 1 and key_label.isalpha():
+            uppercase_active = shift_active != self.caps_lock_active
+            return self.uppercase_key_label(key_label) if uppercase_active else key_label.lower()
 
         if len(key_label) == 1 and key_label.isalpha():
             uppercase_active = shift_active != self.caps_lock_active
