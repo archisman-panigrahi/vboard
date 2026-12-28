@@ -2197,12 +2197,15 @@ class VirtualKeyboard(Gtk.Window):
         if event.type in (Gdk.EventType._2BUTTON_PRESS, Gdk.EventType._3BUTTON_PRESS):
             return True
 
-        self.stop_key_repeat()
         self.clear_suggestion_override(update=False)
 
         if event.button == 3:
             if key_event not in self.modifiers:
-                self.emit_shifted_key(key_event)
+                self.update_modifier('Shift_L', not self.modifiers['Shift_L'])
+                self.update_key_labels()
+                if self.modifiers['Shift_L']:
+                    self.backend.emit_key_press('Shift_L')
+                self.emit_key_press(key_event)
             return True
 
         if event.button != 1:
@@ -2212,20 +2215,20 @@ class VirtualKeyboard(Gtk.Window):
             self.toggle_caps_lock()
             self.reset_modifiers()
             return False
-
+        
         if key_event in self.modifiers:
             self.update_modifier(key_event, not self.modifiers[key_event])
 
             if self.modifiers["Shift_L"] and self.modifiers["Shift_R"]:
                 self.update_modifier("Shift_L", False)
                 self.update_modifier("Shift_R", False)
-
+            
             self.update_key_labels()
             if self.modifiers[key_event]:
                 self.backend.emit_key_press(key_event)
             else:
                 self.backend.emit_key_release(key_event)
-        
+            
             return False
 
         if self.gesture_controller is not None and self.gesture_controller.handle_key_press(
@@ -2235,8 +2238,7 @@ class VirtualKeyboard(Gtk.Window):
         ):
             return False
 
-        self.emit_key(key_event)
-        self.delay_source = GLib.timeout_add(400, self.start_repeat, key_event)
+        self.emit_key_press(key_event)
         return False
 
     def on_key_button_motion_event(self, widget, event, key_event):
@@ -2245,46 +2247,36 @@ class VirtualKeyboard(Gtk.Window):
         return False
 
     def on_key_button_release_event(self, widget, event, key_event):
-        if event.button != 1:
+        if event.button not in [1, 3]:
             return False
 
+        if event.button == 3:
+            if key_event not in self.modifiers:
+                self.emit_key_release(key_event)
+            return True
+        
         if self.gesture_controller is not None and self.gesture_controller.handle_key_release(
             widget,
             event,
             key_event,
         ):
             return False
-
-        self.stop_key_repeat()
+        
+        if key_event not in self.modifiers:
+            self.emit_key_release(key_event)
         return False
 
-    def stop_key_repeat(self):
-        if hasattr(self, "delay_source"):
-            GLib.source_remove(self.delay_source)
-            del self.delay_source
-        if hasattr(self, "repeat_source"):
-            GLib.source_remove(self.repeat_source)
-            del self.repeat_source
-
-    def start_repeat(self, key_event):
-        self.repeat_source = GLib.timeout_add(100, self.repeat_key, key_event)
-        return False
-
-    def repeat_key(self, key_event):
-        self.emit_key(key_event)
-        return True
-
-    def emit_shifted_key(self, key_event):
-        self.backend.emit_key_press('Shift_L')
-        self.emit_key(key_event)
-        self.backend.emit_key_release('Shift_L')
-
-    def emit_key(self, key_event, modifiers=None):
-        active_modifiers = self.modifiers if modifiers is None else modifiers
+    def emit_key(self, key_event):
+        self.emit_key_press(key_event)
+        self.emit_key_release(key_event)
+    
+    def emit_key_press(self, key_event):
         if self.gesture_controller is not None:
             self.gesture_controller.note_non_gesture_key()
-        self.track_current_word(key_event, active_modifiers)
+        self.track_current_word(key_event)
         self.backend.emit_key_press(key_event)
+
+    def emit_key_release(self, key_event):
         self.backend.emit_key_release(key_event)
         self.reset_modifiers()
 
