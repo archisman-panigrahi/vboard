@@ -9,7 +9,10 @@ except ImportError:
 class InputBackend:
     name = "unknown"
 
-    def emit_key(self, key_label, modifiers):
+    def emit_key_press(self, key_label):
+        raise NotImplementedError
+
+    def emit_key_release(self, key_label):
         raise NotImplementedError
 
 
@@ -21,7 +24,10 @@ class NullInputBackend(InputBackend):
         if reason:
             print(f"Warning: {reason}")
 
-    def emit_key(self, key_label, modifiers):
+    def emit_key_press(self, key_label):
+        return
+
+    def emit_key_release(self, key_label):
         return
 
 

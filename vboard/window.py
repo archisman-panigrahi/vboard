@@ -2215,20 +2215,20 @@ class VirtualKeyboard(Gtk.Window):
             self.toggle_caps_lock()
             self.reset_modifiers()
             return False
-        
+
         if key_event in self.modifiers:
             self.update_modifier(key_event, not self.modifiers[key_event])
 
             if self.modifiers["Shift_L"] and self.modifiers["Shift_R"]:
                 self.update_modifier("Shift_L", False)
                 self.update_modifier("Shift_R", False)
-            
+
             self.update_key_labels()
             if self.modifiers[key_event]:
                 self.backend.emit_key_press(key_event)
             else:
                 self.backend.emit_key_release(key_event)
-            
+        
             return False
 
         if self.gesture_controller is not None and self.gesture_controller.handle_key_press(
