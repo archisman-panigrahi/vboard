@@ -2159,7 +2159,7 @@ class VirtualKeyboard(Gtk.Window):
         style_context = button.get_style_context()
         modifier_class = (
             "active-command-modifier"
-            if key_event.startswith(("Shift", "Ctrl", "Alt"))
+            if key_event.startswith(("Shift", "Ctrl", "Alt", "Super"))
             else "active-modifier"
         )
         style_context.remove_class("active-modifier")
@@ -2224,6 +2224,14 @@ class VirtualKeyboard(Gtk.Window):
                 self.update_modifier("Shift_R", False)
 
             self.update_key_labels()
+
+            if key_event in ["Super_L", "Super_R"]:
+                # don't press and hold super key, only emit in combinations 
+                if not self.modifiers[key_event]:
+                    # after being pressed twice, emit it to open start menu
+                    self.emit_key(key_event)
+                return False
+            
             if self.modifiers[key_event]:
                 self.backend.emit_key_press(key_event)
             else:
@@ -2274,6 +2282,10 @@ class VirtualKeyboard(Gtk.Window):
         if self.gesture_controller is not None:
             self.gesture_controller.note_non_gesture_key()
         self.track_current_word(key_event)
+        if self.modifiers["Super_L"]:
+            self.backend.emit_key_press("Super_L")
+        elif self.modifiers["Super_R"]:
+            self.backend.emit_key_press("Super_R")
         self.backend.emit_key_press(key_event)
 
     def emit_key_release(self, key_event):
