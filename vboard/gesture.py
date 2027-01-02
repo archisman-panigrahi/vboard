@@ -525,7 +525,6 @@ class GestureTypingController:
     def finish_gesture(self, fallback_key_event):
         active_gesture = self.active_gesture
         self.active_gesture = None
-        self.keyboard.stop_key_repeat()
 
         if active_gesture is None:
             return
@@ -583,9 +582,8 @@ class GestureTypingController:
         if suggestion == self.gesture_committed_text:
             return True
 
-        empty_modifiers = {modifier: False for modifier in self.keyboard.modifiers}
         for _ in self.gesture_committed_text:
-            self.keyboard.backend.emit_key("Backspace", empty_modifiers)
+            self.keyboard.emit_key("Backspace")
 
         self.keyboard.emit_text(suggestion)
         self.keyboard.current_word = suggestion
